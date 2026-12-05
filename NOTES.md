@@ -18,6 +18,10 @@ proven on `ocean` yet.
 - Added `tools/oceantool`, the single debug CLI around `op10tool` and
   `oneios-tool`.
 - Recorded the live phone's hardware read-only over adb.
+- Registered `hectorpro587/darwin-ocean` on the tracker as device
+  `moto-g-7-power` (branch `ocean`) and recorded the lineage to
+  `ios-rebivincek`, `ios-sweet`, `hakios-xnu-kernel` and `UniXNU-onclite`.
+  No area status has been written yet.
 
 ### Open items, in order
 

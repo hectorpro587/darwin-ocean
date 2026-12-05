@@ -39,6 +39,10 @@ proven on `ocean` yet.
   `simple-framebuffer`): the user confirms a readable **`OCEAN M1` banner** on
   the phone. The loader then halts on the dummy payload.
 - No storage was written. XNU has not been started on `ocean`.
+- Adapted the early console (0962) and framebuffer presentation (0968) to
+  720×1520 / stride 2160, and added `ocean/tools/mkadt_ocean.py` with the
+  ocean `sweet-fbcon` geometry. A first XNU build was dispatched on the
+  `ocean` branch; the result is not available yet.
 
 ### Open items, in order
 

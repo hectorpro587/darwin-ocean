@@ -41,7 +41,15 @@ oceantool panic --hosted --kc kernel.kc --xnu xnu.macho
 # hosted/adb: anything oneios-tool phone supports
 oceantool phone status
 oceantool phone log --follow
+
+# pack a loader + DTB + ramdisk into an Android boot image (no flashing)
+oceantool boot-image --loader loader.Image --dtb ocean.dtb \
+  --ramdisk payload.bin --out ocean-diag.img
 ```
+
+`boot-image` uses the ocean boot header values from the LineageOS board
+configuration: kernel `0x80008000`, ramdisk `0x81000000`, second `0x80f00000`,
+tags `0x80000100`, page size 2048.
 
 The native live console needs `192.168.7.1/24` on the USB Ethernet interface;
 see the base port's `docs/usb-network.md`.

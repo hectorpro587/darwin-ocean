@@ -8,3 +8,5 @@ description = "One debug entry point for the darwin-ocean port"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
+flate2 = "1"
+sha1 = "0.10"

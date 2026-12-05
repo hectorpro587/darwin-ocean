@@ -22,6 +22,12 @@ proven on `ocean` yet.
   `moto-g-7-power` (branch `ocean`) and recorded the lineage to
   `ios-rebivincek`, `ios-sweet`, `hakios-xnu-kernel` and `UniXNU-onclite`.
   No area status has been written yet.
+- Added `oceantool boot-image` (Android boot image v0 with the ocean addresses
+  from the LineageOS board config) and `ocean/shim`, the vince loader adapted
+  to the 720×1520 CSOT panel at 32 bpp / stride 2944.
+- Built the ocean loader (`ocean/shim/out/loader.Image`), a local PVT1 row DTB
+  (board-id `0x43 0xC100`, from the downstream GPL DTS; not committed), and
+  `/tmp/opencode/ocean-diag/ocean-diag.img` (438272 bytes). **Not booted.**
 
 ### Open items, in order
 

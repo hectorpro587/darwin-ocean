@@ -7,6 +7,7 @@ research/
 refs/
 logs/
 target/
+ocean/shim/out/
 shim/out/
 xnu/out/
 xnu/out-*/

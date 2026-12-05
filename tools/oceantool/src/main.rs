@@ -6,6 +6,9 @@
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use flate2::write::GzEncoder;
+use flate2::Compression;
+use sha1::{Digest, Sha1};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -16,6 +19,23 @@ use std::process::{Command as ProcessCommand, Stdio};
 const OP10TOOL_HINT: &str = "cargo install --git https://github.com/akshaynexus/iOSPlus10 op10tool";
 const ONEIOS_TOOL_HINT: &str =
     "cargo install --git https://github.com/akshaynexus/OneiOS oneios-tool";
+
+// Android boot image v0 values for ocean, from
+// android_device_motorola_sdm632-common/BoardConfigCommon.mk:
+// BOARD_KERNEL_BASE 0x80000000, BOARD_KERNEL_OFFSET 0x8000, page 2048,
+// and mkbootimg's default ramdisk/second/tags offsets.
+const BOOT_PAGE: u32 = 2048;
+const KERNEL_ADDR: u32 = 0x8000_8000;
+const RAMDISK_ADDR: u32 = 0x8100_0000;
+const SECOND_ADDR: u32 = 0x80f0_0000;
+const TAGS_ADDR: u32 = 0x8000_0100;
+const OS_VERSION: u32 = 0x2000_019b; // 16.0.0, as the stock image
+const STOCK_CMDLINE: &str = concat!(
+    "androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 ",
+    "lpm_levels.sleep_disabled=1 androidboot.bootdevice=7824900.sdhci loop.max_part=7 ",
+    "androidboot.init_fatal_reboot_target=recovery printk.devkmsg=on ",
+    "console=ttyMSM0,115200,n8 androidboot.console=ttyMSM0 earlycon=msm_serial_dm,0x78af000"
+);
 
 #[derive(Parser, Debug)]
 #[command(
@@ -42,6 +62,8 @@ enum Command {
     Ctl(Ctl),
     /// Pass a command through to `oneios-tool phone` (adb)
     Phone(Phone),
+    /// Pack a loader + device tree + ramdisk into an Android boot image (no flashing)
+    BootImage(BootImage),
 }
 
 #[derive(Args, Debug)]
@@ -141,6 +163,25 @@ struct Phone {
     args: Vec<String>,
 }
 
+#[derive(Args, Debug)]
+struct BootImage {
+    /// The arm64 loader (an Image with the ARM64 magic)
+    #[arg(long, value_name = "IMAGE")]
+    loader: PathBuf,
+    /// The device tree appended after the gzipped loader
+    #[arg(long, value_name = "DTB")]
+    dtb: PathBuf,
+    /// Ramdisk/payload
+    #[arg(long, value_name = "FILE")]
+    ramdisk: PathBuf,
+    /// Output boot image
+    #[arg(long, value_name = "FILE")]
+    out: PathBuf,
+    /// Android bootloader command line (not XNU boot-args)
+    #[arg(long, default_value = STOCK_CMDLINE, value_name = "TEXT")]
+    boot_cmdline: String,
+}
+
 #[derive(Clone, Copy)]
 enum External {
     Op10,
@@ -173,6 +214,7 @@ fn main() -> Result<()> {
         Command::Panic(a) => panic(a),
         Command::Ctl(a) => ctl(a),
         Command::Phone(a) => phone(a),
+        Command::BootImage(a) => boot_image(a),
     }
 }
 
@@ -348,6 +390,97 @@ fn phone(a: Phone) -> Result<()> {
     run_external(External::Oneios, &args, Stdio::inherit())
 }
 
+fn boot_image(a: BootImage) -> Result<()> {
+    let loader = fs::read(&a.loader).with_context(|| format!("read {}", a.loader.display()))?;
+    if loader.len() < 60 || &loader[56..60] != b"ARM\x64" {
+        bail!(
+            "{} is not an arm64 Image (magic ARM\\x64 at offset 56)",
+            a.loader.display()
+        );
+    }
+    let dtb = fs::read(&a.dtb).with_context(|| format!("read {}", a.dtb.display()))?;
+    if dtb.len() < 4 || dtb[..4] != [0xd0, 0x0d, 0xfe, 0xed] {
+        bail!("{} is not a flattened device tree", a.dtb.display());
+    }
+    let ramdisk = fs::read(&a.ramdisk).with_context(|| format!("read {}", a.ramdisk.display()))?;
+
+    let mut gz = GzEncoder::new(Vec::new(), Compression::best());
+    gz.write_all(&loader).context("gzip loader")?;
+    let mut kernel = gz.finish().context("gzip loader")?;
+    kernel.extend_from_slice(&dtb);
+
+    let image = make_boot_img(&kernel, &ramdisk, &a.boot_cmdline)?;
+    fs::write(&a.out, &image).with_context(|| format!("write {}", a.out.display()))?;
+    println!(
+        "wrote {} ({} bytes): loader {} + dtb {}, ramdisk {}",
+        a.out.display(),
+        image.len(),
+        loader.len(),
+        dtb.len(),
+        ramdisk.len()
+    );
+    Ok(())
+}
+
+fn pad(mut v: Vec<u8>) -> Vec<u8> {
+    let page = BOOT_PAGE as usize;
+    let rem = v.len() % page;
+    if rem != 0 {
+        v.resize(v.len() + page - rem, 0);
+    }
+    v
+}
+
+fn make_boot_img(kernel: &[u8], ramdisk: &[u8], cmdline: &str) -> Result<Vec<u8>> {
+    let klen: u32 = kernel.len().try_into().context("kernel too large")?;
+    let rlen: u32 = ramdisk.len().try_into().context("ramdisk too large")?;
+    if cmdline.len() >= 512 {
+        bail!(
+            "boot cmdline is {} bytes, the header allows 511",
+            cmdline.len()
+        );
+    }
+
+    let mut h = Vec::with_capacity(1632);
+    h.extend_from_slice(b"ANDROID!");
+    for v in [
+        klen,
+        KERNEL_ADDR,
+        rlen,
+        RAMDISK_ADDR,
+        0,
+        SECOND_ADDR,
+        TAGS_ADDR,
+        BOOT_PAGE,
+        0,
+        OS_VERSION,
+    ] {
+        h.extend_from_slice(&v.to_le_bytes());
+    }
+    let name = b"ocean-m1";
+    h.extend_from_slice(name);
+    h.resize(h.len() + 16 - name.len(), 0);
+    let mut cmd = [0u8; 512];
+    cmd[..cmdline.len()].copy_from_slice(cmdline.as_bytes());
+    h.extend_from_slice(&cmd);
+
+    let mut sha = Sha1::new();
+    for blob in [kernel, ramdisk] {
+        sha.update(blob);
+        sha.update((blob.len() as u32).to_le_bytes());
+    }
+    sha.update(0u32.to_le_bytes());
+    h.extend_from_slice(&sha.finalize());
+    h.resize(h.len() + 32 - 20, 0);
+    h.resize(h.len() + 1024, 0);
+    assert_eq!(h.len(), 1632);
+
+    let mut out = pad(h);
+    out.extend_from_slice(&pad(kernel.to_vec()));
+    out.extend_from_slice(&pad(ramdisk.to_vec()));
+    Ok(out)
+}
+
 fn run_external(tool: External, args: &[String], stdout: Stdio) -> Result<()> {
     let program = tool.program();
     let status = ProcessCommand::new(&program)
@@ -391,6 +524,37 @@ fn newest_file(dir: &Path) -> Result<Option<PathBuf>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn boot_image_is_a_padded_v0_header() {
+        let img = make_boot_img(b"kernel", b"ramdisk", "console=ttyMSM0").unwrap();
+        assert_eq!(&img[..8], b"ANDROID!");
+        assert_eq!(u32::from_le_bytes(img[8..12].try_into().unwrap()), 6);
+        assert_eq!(
+            u32::from_le_bytes(img[12..16].try_into().unwrap()),
+            KERNEL_ADDR
+        );
+        assert_eq!(u32::from_le_bytes(img[16..20].try_into().unwrap()), 7);
+        assert_eq!(
+            u32::from_le_bytes(img[20..24].try_into().unwrap()),
+            RAMDISK_ADDR
+        );
+        assert_eq!(
+            u32::from_le_bytes(img[28..32].try_into().unwrap()),
+            SECOND_ADDR
+        );
+        assert_eq!(
+            u32::from_le_bytes(img[32..36].try_into().unwrap()),
+            TAGS_ADDR
+        );
+        assert_eq!(
+            u32::from_le_bytes(img[36..40].try_into().unwrap()),
+            BOOT_PAGE
+        );
+        assert_eq!(img.len(), 3 * BOOT_PAGE as usize);
+        assert_eq!(&img[2048..2054], b"kernel");
+        assert_eq!(&img[4096..4103], b"ramdisk");
+    }
 
     #[test]
     fn ctl_names_match_op10tool() {

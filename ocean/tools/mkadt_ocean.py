@@ -61,20 +61,23 @@ def build(seed=None):
 
     # SDM632: 4x Cortex-A73 + 4x Cortex-A53. Only cpu0 is "running"; the
     # boot-arg cpus=N selects how many are used (N=1 for the first boots).
-    # The MPIDR mapping and the two-cluster description still need a live check.
+    # The first bring-up keeps vince's homogeneous cluster description and
+    # CPU personality strings: they are what this kernel already knows. The
+    # real two-cluster topology is a later fix, after a log shows what the
+    # scheduler and the clock driver read.
     cpu_nodes = []
     for core in range(8):
         mpidr = (0x100 if core >= 4 else 0) | (core & 3)
         cpu_nodes.append(node(f'cpu{core}', [
             ph(),
             ('device_type', cstr('cpu')),
-            ('compatible', cstr('qcom,kryo250') + cstr('ARM,v8')),
+            ('compatible', cstr('qcom,kryo260') + cstr('qcom,kryo470') + cstr('ARM,v8')),
             ('reg', u32(mpidr)),
             ('cpu-id', u32(core)),
-            ('cluster-id', u32(core >> 2)),
+            ('cluster-id', u32(0)),
             ('cluster-type', u32(0)),
-            ('die-cluster-id', u32(core >> 2)),
-            ('cluster-core-id', u32(core & 3)),
+            ('die-cluster-id', u32(0)),
+            ('cluster-core-id', u32(core)),
             ('l2-cache-id', u32(core >> 2)),
             ('l2-cache-size', u32(0x80000)),
             ('l3-cache-id', u32(0)),

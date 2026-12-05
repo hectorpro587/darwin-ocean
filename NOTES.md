@@ -41,8 +41,11 @@ proven on `ocean` yet.
 - No storage was written. XNU has not been started on `ocean`.
 - Adapted the early console (0962) and framebuffer presentation (0968) to
   720×1520 / stride 2160, and added `ocean/tools/mkadt_ocean.py` with the
-  ocean `sweet-fbcon` geometry. A first XNU build was dispatched on the
-  `ocean` branch; the result is not available yet.
+  ocean `sweet-fbcon` geometry.
+- Tracker: `boot` is `in-progress` (history 1881), GPU set to Adreno 506.
+- XNU build dispatched on `ocean`: run 47576154174. The first ocean ADT keeps
+  vince's homogeneous CPU personality strings and cluster description; fix
+  that only after a log shows what the scheduler and clock driver read.
 
 ### Open items, in order
 

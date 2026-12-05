@@ -16,40 +16,34 @@ storage and does not start XNU.
 - Storage: eMMC, A/B, `userdata` = `mmcblk0p64` on this unit.
 - Bootloader: already unlocked.
 
-## Build the loader
-
-```sh
-cd ocean/shim
-bash build.sh out
-```
-
-## Build the device tree (local only)
+## Build the diagnostic image
 
 The kernel checkout is in `refs/android_kernel_motorola_sdm632`:
 
 ```sh
-ocean/tools/mk-ocean-dtb.sh refs/android_kernel_motorola_sdm632 /tmp/ocean-pvt1.dtb
+ocean/tools/mk-diag-img.sh refs/android_kernel_motorola_sdm632 /tmp/ocean-diag.img
 ```
 
-This produces the PVT1 row DTB (board-id `0x43 0xC100`). It is vendor-derived:
-**do not commit it**.
+It builds the shim, generates the PVT1 row DTB (board-id `0x43 0xC100`), and
+packs a dummy ramdisk whose payload version is 0, so the loader prints the
+banner and halts instead of jumping. The DTB is vendor-derived: **do not
+commit it**.
 
-## Pack the diagnostic image
+The first two boots showed garbage at Android's fb0 format (32 bpp, stride
+2944) and a readable **`OCEAN M1`** banner at LK's 24 bpp / stride 2160 format.
 
-The dummy ramdisk starts with the loader's magic but has payload version 0, so
-the loader prints `bad payload header` and halts instead of jumping.
+## Build an XNU image
+
+After the `xnu` workflow has produced `kernel.development.sweet`:
 
 ```sh
-printf 'SWEETXNU' > /tmp/ocean-dummy.ramdisk
-truncate -s 680 /tmp/ocean-dummy.ramdisk
-
-cd tools/oceantool
-cargo run -- boot-image \
-  --loader ../../ocean/shim/out/loader.Image \
-  --dtb /tmp/ocean-pvt1.dtb \
-  --ramdisk /tmp/ocean-dummy.ramdisk \
-  --out /tmp/ocean-diag.img
+OCEAN_DTB=/tmp/ocean-pvt1.dtb ocean/tools/mk-xnu-img.sh \
+  kernel.development.sweet /tmp/ocean-xnu.img
 ```
+
+This builds the ocean ADT (`ocean/tools/mkadt_ocean.py`), packs the payload,
+and wraps it with the ocean loader and DTB. The default boot-args are
+`debug=0xc serial=3 cpus=1 keepsyms=1 wdt=-1`.
 
 ## First boot (ask first)
 

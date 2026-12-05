@@ -24,12 +24,14 @@ shallow and only for reading.
 
 | Repo | Ref | Commit | License | Why |
 |---|---|---|---|---|
-| `LineageOS/android_kernel_motorola_sdm632` | `lineage-23.0` | `2dba45b8e247958d5a1b15b33c6064c15af4983e` | GPL-2.0 | Downstream ocean DTS, eMMC, touch (Novatek NT36xxx), panel, WCNSS and audio codec drivers. |
+| `LineageOS/android_kernel_motorola_sdm632` | `lineage-23.0` | `2dba45b8e247958d5a1b15b33c6064c15af4983e` | GPL-2.0 | Downstream ocean DTS, eMMC, touch (Novatek NT36xxx), panel, WCNSS and audio codec drivers. Also cloned shallow with sparse checkout at `refs/android_kernel_motorola_sdm632`. |
 | `torvalds/linux` | `master` | `b95a6d4916b4ac6812a0d7b848b04d3bff185d83` | GPL-2.0 | `arch/arm64/boot/dts/qcom/sdm632-motorola-ocean.dts` and `msm8953.dtsi` (mainline hardware description). |
 | `Project-Silicium/Mu-Silicium` | `main` | `5588e3fe68159d37e795c42c7840e323d06b8dc2` | BSD-2-Clause, GPL drivers | Checked `Status.md`: no ocean/SDM632 entry. |
 | `mesa/mesa` | `main` | `aef7195d4f0eb45087c1d3c2baa596595efe6d96` | MIT | freedreno (Adreno 5xx) OpenGL ES driver. |
 | `akshaynexus/iOSPlus10` | `main` | `146e889430bab755329dde7104cc0fa002f44bfb` | MIT | `op10tool` (ctl/bootlog), boot-log and panic-over-USB patches. |
 | `akshaynexus/OneiOS` | `main` | `4acd2d968e577a1808da32bfc96ceb52aa2f8a33` | MIT | `oneios-tool` and the `oneios-*` crates used by the debug CLI. |
+| `Jagaimozito/ios-vayu` | `main` | `d819160ca06f045057b7118b6abb4b94408c1240` | Check tree | Novatek NT36675 touch (tracker cites commit `2ee546b`); SPI, not ocean's I2C. |
+| `denis0001-dev/hackios-xnu-citrus` | `main` | `116805601fe4a402d13ef7ac37bb158a18ca52eb` | Check tree | Novatek host-download touch work on the HackiOS citrus port. |
 
 ## Hardware notes
 

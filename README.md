@@ -21,7 +21,7 @@ built on [ios-sweet](https://github.com/dipa-studio/ios-sweet) and
 | GPU | **Adreno 506** (`Adreno506v1`); Mesa freedreno + the msm DRM driver |
 | RAM | 4 GB class, 3.66 GiB visible |
 | Storage | eMMC 5.1, A/B partitions, 64 GB class |
-| Display | **720×1520**, CSOT `mipi_mot_vid_csot_720p_622`, DSI video mode; Android fb0 is 32 bpp/stride 2944, LK's splash console is packed 24 bpp/stride 2160; LM3697 backlight |
+| Display | **720×1520**, CSOT `mipi_mot_vid_csot_720p_622`, DSI video mode; Android fb0 is 32 bpp/stride 2944, LK's splash console is packed 24 bpp/stride 2160; backlight controller to verify (mainline says LM3697, downstream says KTD3136) |
 | Touch | **Novatek NT36xxx** (`NVTCapacitiveTouchScreen`) |
 | Wi-Fi / BT | Qualcomm WCNSS / Pronto (`WCN36xx` family); exact RF SKU still unknown |
 | Audio | WCD9335 codec + TFA9874 speaker amplifier |

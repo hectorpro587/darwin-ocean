@@ -38,7 +38,16 @@ proven on `ocean` yet.
 - Second try, packed 24 bpp / stride 2160 (the mainline ocean
   `simple-framebuffer`): the user confirms a readable **`OCEAN M1` banner** on
   the phone. The loader then halts on the dummy payload.
-- No storage was written. XNU has not been started on `ocean`.
+- Second XNU boot (same kernel, ADT without `xiaomi,sweet`): panic
+  `Unable to find driver for this platform: "D22AP"` at
+  `IOPlatformExpert.cpp:2319`. Cause: the base platform personality is
+  `IONameMatch = 'xiaomi,sweet'` (`xnu/patches/0016`). The ocean ADT now keeps
+  that string as a compatibility entry until the match is renamed.
+- Third XNU boot: **XNU runs on ocean.** No panic; the screen shows VDIAG with
+  40 threads (38 waiting), timer/IPI interrupt counts at t=60 s through
+  t=813 s. It is alive and idle, not progressing: no root device or iOS root
+  was provided, so it waits. Nothing beyond that is proven.
+- No storage was written.
 - Adapted the early console (0962) and framebuffer presentation (0968) to
   720×1520 / stride 2160, and added `ocean/tools/mkadt_ocean.py` with the
   ocean `sweet-fbcon` geometry.

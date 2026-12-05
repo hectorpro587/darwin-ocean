@@ -7,10 +7,12 @@ An experimental port of Apple's XNU kernel and an iOS 16.7 userland to the
 built on [ios-sweet](https://github.com/dipa-studio/ios-sweet) and
 [HackiOS](https://github.com/oosexgang/hakios-xnu-kernel).
 
-> **Status: bring-up started, nothing booted on this phone yet.**
-> The base port boots on the Redmi 5 Plus (`vince`) with an Adreno 506 GLES
-> path. That is proof for `vince`, not for `ocean`. Every area of this phone
-> stays `unknown` until a log, capture or photo from it shows otherwise.
+> **Status: XNU runs on this phone from a RAM-only boot, then waits for a root
+> device.** The VDIAG console shows 40 threads, timer/IPI interrupts and no
+> panic. There is no iOS root yet, so nothing beyond that is proven. The base
+> port boots on the Redmi 5 Plus (`vince`) with an Adreno 506 GLES path; that is
+> proof for `vince`, not for `ocean`. Every other area stays `unknown` until a
+> log, capture or photo from the phone shows otherwise.
 
 ## The phone
 

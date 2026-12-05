@@ -131,8 +131,10 @@ def build(seed=None):
 
     return node('device-tree', [
         ph(),
+        # xiaomi,sweet is still the platform-expert match in the base kernel
+        # (xnu/patches/0016); keep it until the match is renamed to ocean.
         ('compatible', cstr('D22AP') + cstr('iPhone10,3') + cstr('motorola,ocean') +
-         cstr('qcom,sdm632') + cstr('qcom,msm8953') + cstr('AppleARM')),
+         cstr('xiaomi,sweet') + cstr('qcom,sdm632') + cstr('qcom,msm8953') + cstr('AppleARM')),
         ('model', cstr('iPhone10,3')),
         ('target-type', cstr('D22')),
         ('target-sub-type', cstr('D22AP')),

@@ -1,0 +1,10 @@
+[package]
+name = "oceantool"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "One debug entry point for the darwin-ocean port"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }

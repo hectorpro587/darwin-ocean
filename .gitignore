@@ -4,6 +4,9 @@ dtb/
 recovery/
 # third-party/Apple sources fetched for reading
 research/
+refs/
+logs/
+target/
 shim/out/
 xnu/out/
 xnu/out-*/

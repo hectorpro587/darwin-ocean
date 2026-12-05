@@ -8,8 +8,9 @@ storage and does not start XNU.
 
 ## Live hardware (read over adb, 2026-12-05)
 
-- Display: CSOT `mipi_mot_vid_csot_720p_622`, 720×1520, 32 bpp, stride 2944,
-  framebuffer `0x90001000`.
+- Display: CSOT `mipi_mot_vid_csot_720p_622`, 720×1520, framebuffer
+  `0x90001000`. Android fb0 reports 32 bpp/stride 2944; LK's splash console is
+  packed 24 bpp/stride 2160 (confirmed by the readable loader banner).
 - Touch: Novatek NT36xxx (`NVTCapacitiveTouchScreen`).
 - Audio: WCD9335 + TFA9874.
 - Storage: eMMC, A/B, `userdata` = `mmcblk0p64` on this unit.

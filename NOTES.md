@@ -29,6 +29,17 @@ proven on `ocean` yet.
   (board-id `0x43 0xC100`, from the downstream GPL DTS; not committed), and
   `/tmp/opencode/ocean-diag/ocean-diag.img` (438272 bytes). **Not booted.**
 
+### Boot results on the phone (2026-12-05)
+
+- RAM-only `fastboot boot` of the diagnostic loader: LK accepted the
+  board-id `0x43 0xC100` DTB and ran the loader.
+- First try, 32 bpp / stride 2944: unreadable garbage. That is Android fb0's
+  format, not LK's splash format.
+- Second try, packed 24 bpp / stride 2160 (the mainline ocean
+  `simple-framebuffer`): the user confirms a readable **`OCEAN M1` banner** on
+  the phone. The loader then halts on the dummy payload.
+- No storage was written. XNU has not been started on `ocean`.
+
 ### Open items, in order
 
 1. **Get a stock boot image or DTB for `ocean`** to learn LK's load addresses,

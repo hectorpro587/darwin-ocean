@@ -16,11 +16,11 @@
 #include "console.h"
 #include "fdt.h"
 
-#define FB_BASE		0x90001000UL	/* LK splash buffer, 720x1520, 32 bpp, stride 2944 */
+#define FB_BASE		0x90001000UL	/* LK splash buffer, 720x1520, packed 24 bpp */
 #define PANEL_W		720
 #define PANEL_H		1520
-#define PANEL_STRIDE	2944
-#define PANEL_BPP	4
+#define PANEL_STRIDE	2160		/* mainline ocean simple-framebuffer: 720 * 3 */
+#define PANEL_BPP	3
 
 #define WHITE	0xffffffffU
 #define YELLOW	0xffffff00U

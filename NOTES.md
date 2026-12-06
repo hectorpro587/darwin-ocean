@@ -62,9 +62,14 @@ proven on `ocean` yet.
   contains `BoundingPathBitmap-1125x2436-375x812-3.00x` (checked by extracting
   it from the HFS+ image). The failure is therefore in the asset-manager
   lookup/service, not a missing file.
-- `assetsd` crash-loops with an uncaught C++ exception (sig 6). Its exception
-  reason has not been captured yet; a longer run with `sweetscan=assetsd` is
-  the next measurement.
+- `assetsd` crash-looped because `assetsd requires TCCPhotosService access`
+  (heap scan). Seeded `/private/var/mobile/Library/TCC/TCC.db` with the tccd
+  v27 schema, an `access_overrides` entry for `kTCCServicePhotos`, and allow
+  rows for `com.apple.assetsd` / `com.apple.springboard`.
+- After the TCC seed, a 700 s run had no assetsd TCC crash and no bounding-path
+  abort. SpringBoard stays alive (2 threads, 1 idle, 1 scheduled), but
+  `VINCE FB` stays at 5 swaps / 5 shown: no new frames, still the Apple logo.
+  The next blocker is an idle wait in SpringBoard, not the asset manager.
 - `SWEET Sandbox: SpringBoard privilege 1007 denied` is `PRIV_DARKBOOT`, not
   the asset failure.
 - Touch/audio/Wi-Fi/GPU userland are still absent.

@@ -64,8 +64,8 @@
 +}
 +
 +#define NVT_EVENT_BUF   0x21C00u       /* NT36672A_memory_map.EVENT_BUF_ADDR */
-+#define NVT_FINGERS     10
-+#define NVT_EVENT_LEN   66            /* POINT_DATA_LEN + 1 */
++#define NVT_FINGERS     5             /* the QUP FIFO is 32 bytes */
++#define NVT_EVENT_LEN   32
 +
 +static int
 +nvt_set_xdata(uint32_t addr)

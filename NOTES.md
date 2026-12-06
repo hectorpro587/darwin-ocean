@@ -157,6 +157,21 @@ proven on `ocean` yet.
   it; the phone is not touched by this step.**
 - xattrs are not copied yet.
 
+### Metal research (2026-12-06)
+
+- Adreno 506 has no proven Vulkan path, so `metal2vulkan`/Turnip (the usual
+  Adreno Metal route) cannot be used here.
+- The tracker's only `metal-gl` record is Moto G31 (Mali-G52):
+  "HakiosMetal -> Mesa Panfrost (libOSMesa)". Its public device repo
+  (`efremmanac-prog/xnu-kernel-mtk-helio-coful`) does not contain the
+  translator; it is only the device package.
+- `oosexgang/hakios-metal` is a native Adreno 6xx Metal driver (PM4, ir3 and
+  a6xx command streams). It does not target Adreno 5xx or GLES.
+- A Metal path on this phone therefore needs either a Metal-to-GLES
+  translation layer or a new native A5xx Metal driver. Both are large new
+  projects, not a port of existing code. CoreAnimation already has a working
+  GLES path; Metal apps are the remaining gap.
+
 ### Open items, in order
 
 1. **Get a stock boot image or DTB for `ocean`** to learn LK's load addresses,

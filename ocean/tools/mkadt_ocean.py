@@ -106,7 +106,16 @@ def build(seed=None):
         ('#size-cells', u32(2)),
         ('ranges', u64(0, SOC_BASE, 0x100000000 - SOC_BASE)),
     ], [gic,
-        node('wdt', [ph(), ('no-pmu', u32(1))])])
+        node('wdt', [ph(), ('no-pmu', u32(1))]),
+        # IOMobileFramebuffer counts /arm-io children with this device_type and
+        # reads the canvas size; AppleCLCD matches compatible "sweet,display".
+        node('disp0', [
+            ph(),
+            ('device_type', cstr('display-subsystem')),
+            ('compatible', cstr('sweet,display')),
+            ('canvas-width', u32(1125)),
+            ('canvas-height', u32(2436)),
+        ])])
 
     fbcon = node('sweet-fbcon', [
         ph(),

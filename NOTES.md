@@ -29,6 +29,27 @@ proven on `ocean` yet.
   (board-id `0x43 0xC100`, from the downstream GPL DTS; not committed), and
   `/tmp/opencode/ocean-diag/ocean-diag.img` (438272 bytes). **Not booted.**
 
+### Rooted bring-up (2026-12-05/06)
+
+- Fastboot refuses `userdata` writes on this unit (`flash permission denied`)
+  even with `securestate: flashing_unlocked`; `boot_b` writes are allowed.
+- Wrote the official Lineage recovery to `boot_b`, booted it, authorized adb by
+  repacking its ramdisk with `ro.adb.secure=0`, and wrote the 16 GB iOS root to
+  `userdata` in verified 256 MiB chunks over `adb exec-in dd`. Full 16 GiB
+  verified at the end.
+- Booted XNU with `rd=emmcroot0 emmcrw=1 rootrw=1`: launchd, backboardd and
+  SpringBoard run. Without an `/arm-io/disp0` ADT node SpringBoard crash-looped
+  with "failed to find the main CADisplay". Adding `disp0`
+  (`device_type display-subsystem`, `compatible sweet,display`,
+  canvas 1125x2436) made AppleCLCD start (`720x1520 packed 24 bpp stride 2160`)
+  and backboardd present frames.
+- Added the real iPhone X `/product` node from the IPSW DeviceTree.
+- Still at the Apple logo. The sampler stack shows SpringBoard blocked in
+  `_LSContextInitWithOptions` waiting for `lsd`'s LaunchServices database
+  reseed XPC reply (`_LAUNCH_SERVICES_IS_RESEEDING_ITS_DATABASE_AND_MAY_BLOCK`).
+  lsd is running; the reseed has not completed after several minutes.
+- Touch/audio/Wi-Fi/GPU userland are still absent.
+
 ### Boot results on the phone (2026-12-05)
 
 - RAM-only `fastboot boot` of the diagnostic loader: LK accepted the

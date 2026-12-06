@@ -94,6 +94,13 @@ proven on `ocean` yet.
 - The XNU probe's QUP3 I2C transport works (`QUP3 hw 0x20070000 io 0xa5 fifo
   in 32 out 32`). A 66-byte read is too long for that FIFO; reading the first
   32 bytes (status + five finger records) works.
+- **Adreno 506 kernel GPU bring-up works** with `adreno=11
+  adreno_test=1`: steps 1-11 all SUCCESS, the command processor is up,
+  `VinceGPU` registers, and its self-test passes 4/4 (one word, sixteen words,
+  two command buffers, 100 submits). The GPU firmware was pulled from this
+  phone's vendor and modem partitions and filled locally; it is not in git.
+  CoreAnimation is still on the CPU (`gl=0`); Mesa/topaz userland is not
+  installed.
 - **Touch works on the phone.** The event buffer at 0x21C00 returns
   `status 0a active 1` while a finger is down, and `sweet_hid_touch` feeds it
   to SweetHID. The user swiped the lock screen open and opened a search/keyboard

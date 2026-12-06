@@ -12,8 +12,9 @@ built on [ios-sweet](https://github.com/dipa-studio/ios-sweet) and
 > SpringBoard reaches the **iOS Home screen**, and the **NT36672A touchscreen
 > works**: the lock screen was swiped open and a search UI opened. LaunchServices
 > finishes; a seeded TCC database stopped the `assetsd` Photos-access crash loop
-> and the bounding-path abort. Audio, Wi-Fi and the GPU userland are not there
-> yet. The base port
+> and the bounding-path abort. The Adreno 506 kernel driver is up and passes
+> its 4/4 self-test; the Mesa/topaz userland is not installed yet. Audio and
+> Wi-Fi are not there either. The base port
 > boots on the Redmi 5 Plus (`vince`) with an Adreno 506 GLES path; that is proof
 > for `vince`, not for `ocean`. Every other area stays `unknown` until a log,
 > capture or photo from the phone shows otherwise.

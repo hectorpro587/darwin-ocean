@@ -92,9 +92,13 @@ proven on `ocean` yet.
   `novatek_ts-csot-NT36672A-180919-07-ocean.bin`, and the downstream
   `NT36672A_memory_map` gives `EVENT_BUF_ADDR = 0x21C00`.
 - The XNU probe's QUP3 I2C transport works (`QUP3 hw 0x20070000 io 0xa5 fifo
-  in 32 out 32`). The first register read returned stale bytes; the next build
-  writes the register address before reading. The two-transaction read is the
-  open question; this chip may need a repeated START.
+  in 32 out 32`). A 66-byte read is too long for that FIFO; reading the first
+  32 bytes (status + five finger records) works.
+- **Touch works on the phone.** The event buffer at 0x21C00 returns
+  `status 0a active 1` while a finger is down, and `sweet_hid_touch` feeds it
+  to SweetHID. The user swiped the lock screen open and opened a search/keyboard
+  UI. Photo `touch-home.jpg`; log boot14. The keys thread also reports key
+  events.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock
   firmware, since userdata was overwritten.

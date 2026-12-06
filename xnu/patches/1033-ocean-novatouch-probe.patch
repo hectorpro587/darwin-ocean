@@ -44,7 +44,7 @@
  	in_sleep(&touch_chan, 200);
  
  	if (in_rd(gcc, 0x20) & 0x80000000u) {
-@@ -504,10 +513,65 @@
+@@ -504,10 +513,68 @@
  	thread_block(THREAD_CONTINUE_NULL);
  }
  
@@ -86,6 +86,9 @@
 +	r = qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 3);
 +	printf("OCEAN NVT: xdata %d\n", r);
 +	b[0] = 0x4E;
++	r = qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 1);
++	printf("OCEAN NVT: addr %d\n", r);
++	b[0] = 0;
 +	r = qup_msg_addr(NVT_BLDR_ADDR, 1, NULL, b, 7);
 +	printf("OCEAN NVT: id read %d: %02x %02x %02x %02x %02x %02x %02x\n",
 +	    r, b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
@@ -111,7 +114,7 @@
  	thread_t thread;
  
  	if (input_started) {
-@@ -517,6 +581,8 @@
+@@ -517,6 +584,8 @@
  	vince_adreno_init();
  	(void)PE_parse_boot_argn("vincekeys", &keys, sizeof(keys));
  	(void)PE_parse_boot_argn("vincetouch", &touch, sizeof(touch));
@@ -120,7 +123,7 @@
  	tlmm = ml_io_map(TLMM_PA, TLMM_SIZE);
  	if (!tlmm) {
  		printf("VINCE INPUT: TLMM mapping failed\n");
-@@ -539,9 +605,17 @@
+@@ -539,9 +608,17 @@
  		}
  	}
  	if (touch) {

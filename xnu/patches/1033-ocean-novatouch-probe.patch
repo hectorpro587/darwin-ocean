@@ -44,7 +44,7 @@
  	in_sleep(&touch_chan, 200);
  
  	if (in_rd(gcc, 0x20) & 0x80000000u) {
-@@ -504,10 +513,68 @@
+@@ -504,10 +513,92 @@
  	thread_block(THREAD_CONTINUE_NULL);
  }
  
@@ -63,35 +63,56 @@
 +	in_sleep(&touch_chan, ms);
 +}
 +
-+static void
-+novatek_probe(void)
-+{
-+	uint8_t b[8] = {0};
-+	int r;
++#define NVT_EVENT_BUF   0x21C00u       /* NT36672A_memory_map.EVENT_BUF_ADDR */
++#define NVT_FINGERS     10
++#define NVT_EVENT_LEN   66            /* POINT_DATA_LEN + 1 */
 +
-+	printf("OCEAN NVT: probe at hw %#x bldr %#x\n", NVT_HW_ADDR, NVT_BLDR_ADDR);
-+	b[0] = 0x00; b[1] = 0x69;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: reset %d\n", r);
-+	nvt_delay(35);
-+	b[0] = 0x00; b[1] = 0xA5;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: idle %d\n", r);
-+	nvt_delay(15);
-+	b[0] = 0x00; b[1] = 0x35;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: trim %d\n", r);
-+	nvt_delay(10);
-+	b[0] = 0xFF; b[1] = 0x01; b[2] = 0xF6;
-+	r = qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 3);
-+	printf("OCEAN NVT: xdata %d\n", r);
-+	b[0] = 0x4E;
-+	r = qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 1);
-+	printf("OCEAN NVT: addr %d\n", r);
-+	b[0] = 0;
-+	r = qup_msg_addr(NVT_BLDR_ADDR, 1, NULL, b, 7);
-+	printf("OCEAN NVT: id read %d: %02x %02x %02x %02x %02x %02x %02x\n",
-+	    r, b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
++static int
++nvt_set_xdata(uint32_t addr)
++{
++	uint8_t b[3] = {0xFF, (uint8_t)(addr >> 16), (uint8_t)(addr >> 8)};
++	return qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 3);
++}
++
++static void
++novatek_read(unsigned n)
++{
++	uint8_t reg = 0;
++	uint8_t d[NVT_EVENT_LEN];
++	int active = 0;
++	int r = nvt_set_xdata(NVT_EVENT_BUF);
++
++	if (!r) {
++		r = qup_msg_addr(NVT_BLDR_ADDR, 0, &reg, NULL, 1);
++	}
++	if (!r) {
++		r = qup_msg_addr(NVT_BLDR_ADDR, 1, NULL, d, sizeof(d));
++	}
++	if (r) {
++		if (n < 10 || (n % 100) == 0) {
++			printf("OCEAN NVT: read error %d at %u\n", r, n);
++		}
++		return;
++	}
++	for (int i = 0; i < NVT_FINGERS; i++) {
++		int pos = 1 + 6 * i;
++		if (pos + 5 >= NVT_EVENT_LEN) {
++			break;
++		}
++		int id = d[pos] >> 3;
++		int st = d[pos] & 7;
++		if (st == 1 || st == 2) {
++			int x = (d[pos + 1] << 4) | (d[pos + 3] >> 4);
++			int y = (d[pos + 2] << 4) | (d[pos + 3] & 0xf);
++			active++;
++			sweet_hid_touch(id, 1, x, y);
++		} else {
++			sweet_hid_touch(id, 0, 0, 0);
++		}
++	}
++	if (n < 10 || active) {
++		printf("OCEAN NVT: ev %u status %02x active %d\n", n, d[0], active);
++	}
 +}
 +
 +static void
@@ -100,7 +121,10 @@
 +	(void)arg;
 +	(void)result;
 +	if (touch_hw_init()) {
-+		novatek_probe();
++		for (unsigned n = 0;; n++) {
++			novatek_read(n);
++			nvt_delay(8);
++		}
 +	}
 +	(void)thread_terminate(current_thread());
 +	thread_block(THREAD_CONTINUE_NULL);
@@ -114,7 +138,7 @@
  	thread_t thread;
  
  	if (input_started) {
-@@ -517,6 +584,8 @@
+@@ -517,6 +608,8 @@
  	vince_adreno_init();
  	(void)PE_parse_boot_argn("vincekeys", &keys, sizeof(keys));
  	(void)PE_parse_boot_argn("vincetouch", &touch, sizeof(touch));
@@ -123,7 +147,7 @@
  	tlmm = ml_io_map(TLMM_PA, TLMM_SIZE);
  	if (!tlmm) {
  		printf("VINCE INPUT: TLMM mapping failed\n");
-@@ -539,9 +608,17 @@
+@@ -539,9 +632,17 @@
  		}
  	}
  	if (touch) {
@@ -142,3 +166,17 @@
  			thread_deallocate(thread);
  		} else {
  			printf("VINCE INPUT: touch not started\n");
+--- a/iokit/Kernel/arm/hid/SweetHID.cpp
++++ b/iokit/Kernel/arm/hid/SweetHID.cpp
+@@ -356,9 +356,9 @@
+  * app-switcher gesture.
+  */
+ #define SWEET_TOUCH_EDGE_PX 48
+-#define SWEET_TOUCH_PANEL_W 1080
++#define SWEET_TOUCH_PANEL_W 720
+ #if defined(VINCE)
+-#define SWEET_TOUCH_PANEL_H 2160        /* vince panel (SweetFramebuffer.cpp VINCE_FB_H) */
++#define SWEET_TOUCH_PANEL_H 1520        /* ocean panel (CSOT 720x1520) */
+ #else
+ #define SWEET_TOUCH_PANEL_H 2400
+ #endif

@@ -72,7 +72,14 @@ proven on `ocean` yet.
   The next blocker is an idle wait in SpringBoard, not the asset manager.
 - `SWEET Sandbox: SpringBoard privilege 1007 denied` is `PRIV_DARKBOOT`, not
   the asset failure.
-- Touch/audio/Wi-Fi/GPU userland are still absent.
+- **Lock screen reached on the phone** with `gl=0`: photos
+  `lock1_black_wallpaper.jpg`, `lock1_white_wallpaper.jpg`, `lock1_siri.jpg`,
+  `lock1_blue_wallpaper.jpg` (in that order). OCR reads the time/date
+  (4:24-4:29, "Wednesday, December 31") on the lock-screen shots and the Siri
+  welcome screen ("Turn On Siri" / "Not Now"). No passcode prompt is visible.
+  The RTC date is unset, hence December 31.
+- Touch/audio/Wi-Fi/GPU userland are still absent. Without touch the lock
+  screen cannot be swiped open, so the home screen is not reached.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock
   firmware, since userdata was overwritten.

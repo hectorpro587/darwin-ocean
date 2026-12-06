@@ -85,9 +85,16 @@ proven on `ocean` yet.
   interactive without touch.
 - Touch bring-up started in `xnu/patches/1033-ocean-novatouch-probe.patch`
   (on top of the complete vince series): `novatouch=1` reuses the QUP3 I2C
-  transport, skips the vince reset GPIO, runs Novatek's reset/idle/trim
-  sequence and reads the 6 ID bytes from address 0x01. No chip map, report
-  parser or HID feed yet. Not built or tested on the phone.
+  transport, skips the vince reset GPIO and reads the NT36672A event buffer.
+- Touch hardware is confirmed working under the recovery kernel: input
+  `NVTCapacitiveTouchScreen`, 720x1520, `fw_ver=7 x_num=18 y_num=36`. The vendor
+  firmware on the vendor partition is
+  `novatek_ts-csot-NT36672A-180919-07-ocean.bin`, and the downstream
+  `NT36672A_memory_map` gives `EVENT_BUF_ADDR = 0x21C00`.
+- The XNU probe's QUP3 I2C transport works (`QUP3 hw 0x20070000 io 0xa5 fifo
+  in 32 out 32`). The first register read returned stale bytes; the next build
+  writes the register address before reading. The two-transaction read is the
+  open question; this chip may need a repeated START.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock
   firmware, since userdata was overwritten.

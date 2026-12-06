@@ -53,6 +53,20 @@ proven on `ocean` yet.
   Info.plists. It has 33+ unread client messages. This is a slow first-boot
   database build on 8 CPUs and eMMC, not a crash. It has not finished after
   several minutes.
+- LaunchServices did finish. SpringBoard now gets as far as window-server/UI
+  initialization, then aborts:
+  `_UIScreenComplexBoundingPathUtilities _loadBitmapForScreen:type:` assertion,
+  "Failed to load bounding path bitmap data from the asset manager for asset
+  name: BoundingPathBitmap-1125x2436-375x812-3.00x".
+- The asset exists: `UIKitCore.framework/BoundingPathData.bundle/Assets.car`
+  contains `BoundingPathBitmap-1125x2436-375x812-3.00x` (checked by extracting
+  it from the HFS+ image). The failure is therefore in the asset-manager
+  lookup/service, not a missing file.
+- `assetsd` crash-loops with an uncaught C++ exception (sig 6). Its exception
+  reason has not been captured yet; a longer run with `sweetscan=assetsd` is
+  the next measurement.
+- `SWEET Sandbox: SpringBoard privilege 1007 denied` is `PRIV_DARKBOOT`, not
+  the asset failure.
 - Touch/audio/Wi-Fi/GPU userland are still absent.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock

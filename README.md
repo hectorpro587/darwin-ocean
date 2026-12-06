@@ -9,9 +9,11 @@ built on [ios-sweet](https://github.com/dipa-studio/ios-sweet) and
 
 > **Status: the iOS root boots from `userdata`.** XNU mounts the HFS+ root,
 > backboardd opens AppleCLCD (720×1520, packed 24 bpp) and presents frames, and
-> SpringBoard stays alive. The UI is still stuck at the Apple logo while
-> SpringBoard waits for `lsd` to finish reseeding the LaunchServices database.
-> Touch, audio, Wi-Fi and the GPU userland are not there yet. The base port
+> SpringBoard stays alive. LaunchServices now finishes, but SpringBoard aborts
+> during UI setup on a missing `BoundingPathBitmap-1125x2436-375x812-3.00x`
+> asset-manager lookup (the asset exists in UIKitCore's bundle), while
+> `assetsd` crash-loops. Touch, audio, Wi-Fi and the GPU userland are not there
+> yet. The base port
 > boots on the Redmi 5 Plus (`vince`) with an Adreno 506 GLES path; that is proof
 > for `vince`, not for `ocean`. Every other area stays `unknown` until a log,
 > capture or photo from the phone shows otherwise.

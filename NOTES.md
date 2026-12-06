@@ -83,10 +83,11 @@ proven on `ocean` yet.
   available", time 4:06. `boot` is proven; the unlock did not use touch.
 - Touch/audio/Wi-Fi/GPU userland are still absent. The Home screen is not
   interactive without touch.
-- Touch bring-up started: `vince_input.c` now has a `novatouch=1` mode that
-  reuses the QUP3 I2C transport, skips the vince reset GPIO, runs Novatek's
-  reset/idle/trim sequence and reads the 6 ID bytes from address 0x01. No chip
-  map, report parser or HID feed yet. Not built or tested on the phone.
+- Touch bring-up started in `xnu/patches/1033-ocean-novatouch-probe.patch`
+  (on top of the complete vince series): `novatouch=1` reuses the QUP3 I2C
+  transport, skips the vince reset GPIO, runs Novatek's reset/idle/trim
+  sequence and reads the 6 ID bytes from address 0x01. No chip map, report
+  parser or HID feed yet. Not built or tested on the phone.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock
   firmware, since userdata was overwritten.

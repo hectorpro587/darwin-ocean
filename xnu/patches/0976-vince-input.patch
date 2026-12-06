@@ -49,7 +49,7 @@ new file mode 100644
 index 0000000..2a37995
 --- /dev/null
 +++ b/bsd/dev/vince_input.c
-@@ -0,0 +1,623 @@
+@@ -0,0 +1,549 @@
 +/*
 + * VINCE (Redmi 5 Plus, MSM8953) keys and touch screen for SweetHID.cpp.
 + * Adapted from patch 0099-vince-input of https://github.com/arabaci0711-ux/ios-vince
@@ -159,7 +159,6 @@ index 0000000..2a37995
 +static vm_offset_t spmi_core, spmi_cnfg, spmi_obs, tlmm, gcc, qup;
 +static uint32_t qup_in_fifo, qup_out_fifo, qup_clk_ctl = CLK_CTL_400K;
 +static int rmi_page = -1;
-+static bool nvt_mode;
 +static bool input_started;
 +static int keys_chan, touch_chan;
 +
@@ -292,9 +291,9 @@ index 0000000..2a37995
 +
 +/* One START..STOP message: write n bytes of tx, or read n bytes into rx. -4 timeout, -5 too long. */
 +static int
-+qup_msg_addr(uint8_t addr, int rd, const uint8_t *tx, uint8_t *rx, uint32_t n)
++qup_msg(int rd, const uint8_t *tx, uint8_t *rx, uint32_t n)
 +{
-+	uint32_t addr8 = ((uint32_t)addr << 1) | (rd ? 1u : 0u);
++	uint32_t addr8 = (RMI_ADDR << 1) | (rd ? 1u : 0u);
 +	uint32_t ntx = rd ? 2 : n + 1;
 +	uint32_t cfg = CFG_I2C, got = 0;
 +	int r;
@@ -387,12 +386,6 @@ index 0000000..2a37995
 +}
 +
 +static int
-+qup_msg(int rd, const uint8_t *tx, uint8_t *rx, uint32_t n)
-+{
-+	return qup_msg_addr(RMI_ADDR, rd, tx, rx, n);
-+}
-+
-+static int
 +rmi_read(uint16_t reg, uint8_t *buf, uint32_t n)
 +{
 +	uint8_t a = (uint8_t)reg;
@@ -435,9 +428,7 @@ index 0000000..2a37995
 +	tlmm_cfg(GPIO_SDA, 2, 0, 0, false, false);      /* blsp_i2c3, no pull (board pull-ups), 2 mA */
 +	tlmm_cfg(GPIO_SCL, 2, 0, 0, false, false);
 +	tlmm_cfg(GPIO_ATTN, 0, 3, 0, false, false);     /* input, pull-up */
-+	if (!nvt_mode) {
-+		tlmm_cfg(GPIO_RST, 0, 3, 3, true, true);        /* out of reset */
-+	}
++	tlmm_cfg(GPIO_RST, 0, 3, 3, true, true);        /* out of reset */
 +	in_sleep(&touch_chan, 200);
 +
 +	if (in_rd(gcc, 0x20) & 0x80000000u) {
@@ -564,65 +555,10 @@ index 0000000..2a37995
 +	thread_block(THREAD_CONTINUE_NULL);
 +}
 +
-+/* ---- Novatek probe (ocean) ---- */
-+
-+/*
-+ * Register sequence read from the GPL-2.0 Linux nt36xxx driver as a hardware
-+ * reference. This implementation is our own; no Linux source is copied.
-+ */
-+#define NVT_HW_ADDR     0x62
-+#define NVT_BLDR_ADDR   0x01
-+
-+static void
-+nvt_delay(unsigned ms)
-+{
-+	in_sleep(&touch_chan, ms);
-+}
-+
-+static void
-+novatek_probe(void)
-+{
-+	uint8_t b[8] = {0};
-+	int r;
-+
-+	printf("OCEAN NVT: probe at hw %#x bldr %#x\n", NVT_HW_ADDR, NVT_BLDR_ADDR);
-+	b[0] = 0x00; b[1] = 0x69;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: reset %d\n", r);
-+	nvt_delay(35);
-+	b[0] = 0x00; b[1] = 0xA5;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: idle %d\n", r);
-+	nvt_delay(15);
-+	b[0] = 0x00; b[1] = 0x35;
-+	r = qup_msg_addr(NVT_HW_ADDR, 0, b, NULL, 2);
-+	printf("OCEAN NVT: trim %d\n", r);
-+	nvt_delay(10);
-+	b[0] = 0xFF; b[1] = 0x01; b[2] = 0xF6;
-+	r = qup_msg_addr(NVT_BLDR_ADDR, 0, b, NULL, 3);
-+	printf("OCEAN NVT: xdata %d\n", r);
-+	b[0] = 0x4E;
-+	r = qup_msg_addr(NVT_BLDR_ADDR, 1, NULL, b, 7);
-+	printf("OCEAN NVT: id read %d: %02x %02x %02x %02x %02x %02x %02x\n",
-+	    r, b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
-+}
-+
-+static void
-+novatek_thread(void *arg, wait_result_t result)
-+{
-+	(void)arg;
-+	(void)result;
-+	if (touch_hw_init()) {
-+		novatek_probe();
-+	}
-+	(void)thread_terminate(current_thread());
-+	thread_block(THREAD_CONTINUE_NULL);
-+}
-+
 +void
 +vince_input_start(void)
 +{
-+	int keys = 1, touch = 1, nvt = 0;
++	int keys = 1, touch = 1;
 +	thread_t thread;
 +
 +	if (input_started) {
@@ -631,8 +567,6 @@ index 0000000..2a37995
 +	input_started = true;
 +	(void)PE_parse_boot_argn("vincekeys", &keys, sizeof(keys));
 +	(void)PE_parse_boot_argn("vincetouch", &touch, sizeof(touch));
-+	(void)PE_parse_boot_argn("novatouch", &nvt, sizeof(nvt));
-+	nvt_mode = nvt != 0;
 +	tlmm = ml_io_map(TLMM_PA, TLMM_SIZE);
 +	if (!tlmm) {
 +		printf("VINCE INPUT: TLMM mapping failed\n");
@@ -655,17 +589,9 @@ index 0000000..2a37995
 +		}
 +	}
 +	if (touch) {
-+		int started = 0;
 +		gcc = ml_io_map(GCC_QUP3_PA, 0x1000);
 +		qup = ml_io_map(QUP3_PA, 0x1000);
-+		if (gcc && qup) {
-+			if (nvt_mode) {
-+				started = kernel_thread_start(novatek_thread, NULL, &thread) == KERN_SUCCESS;
-+			} else {
-+				started = kernel_thread_start(touch_thread, NULL, &thread) == KERN_SUCCESS;
-+			}
-+		}
-+		if (started) {
++		if (gcc && qup && kernel_thread_start(touch_thread, NULL, &thread) == KERN_SUCCESS) {
 +			thread_deallocate(thread);
 +		} else {
 +			printf("VINCE INPUT: touch not started\n");

@@ -56,6 +56,22 @@ proven on `ocean` yet.
   vince's homogeneous CPU personality strings and cluster description; fix
   that only after a log shows what the scheduler and clock driver read.
 
+### iOS root preparation (2026-12-05)
+
+- Local IPSW: iPhone X/10,6 iOS 16.7.16 (20H392).
+- DMG volumes: OS `SydneyUpdate20H392.D22D221OS` (087-86698-044.dmg),
+  System cryptex `...SystemCryptex` (087-86593-047.dmg), App cryptex
+  `AppCryptex` (087-86715-047.dmg).
+- Created a sparse 16 GB HFSX journaled image (`/tmp/opencode/ios16-root.img`).
+- Added `tools/ocean-root`: it uses `oneios-image`'s mountless APFS reader to
+  copy a volume with owners, modes, symlinks and hard links. Built and tested
+  on the 10 MB App cryptex (1048 entries) with `OCEAN_ROOT_NO_OWNER=1`.
+- Prepared `/tmp/opencode/ocean-root-populate.sh` (run with sudo) to mount the
+  HFS+ image, copy the three volumes, apply `sweet-root-tweaks.py`, unmount and
+  fsck. It logs to `/tmp/opencode/ocean-root.log`. **Waiting for the user to run
+  it; the phone is not touched by this step.**
+- xattrs are not copied yet.
+
 ### Open items, in order
 
 1. **Get a stock boot image or DTB for `ocean`** to learn LK's load addresses,

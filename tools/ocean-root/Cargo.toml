@@ -1,0 +1,10 @@
+[package]
+name = "ocean-root"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Copy an APFS iOS volume into a mounted HFS+ root with owners, modes and hard links"
+
+[dependencies]
+oneios-image = { git = "https://github.com/akshaynexus/OneiOS", rev = "4acd2d968e577a1808da32bfc96ceb52aa2f8a33" }
+libc = "0.2"

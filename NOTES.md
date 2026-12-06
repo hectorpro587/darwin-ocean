@@ -78,8 +78,11 @@ proven on `ocean` yet.
   (4:24-4:29, "Wednesday, December 31") on the lock-screen shots and the Siri
   welcome screen ("Turn On Siri" / "Not Now"). No passcode prompt is visible.
   The RTC date is unset, hence December 31.
-- Touch/audio/Wi-Fi/GPU userland are still absent. Without touch the lock
-  screen cannot be swiped open, so the home screen is not reached.
+- **Home screen reached** with `sweethidtest=10` (injected Home/menu presses):
+  photo `home1.jpg`, OCR reads "Photos", "App Store", "Settings", "No content
+  available", time 4:06. `boot` is proven; the unlock did not use touch.
+- Touch/audio/Wi-Fi/GPU userland are still absent. The Home screen is not
+  interactive without touch.
 - Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
   is stock; `userdata` holds the iOS root. Returning to Android needs stock
   firmware, since userdata was overwritten.

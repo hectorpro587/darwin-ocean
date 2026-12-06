@@ -47,8 +47,16 @@ proven on `ocean` yet.
 - Still at the Apple logo. The sampler stack shows SpringBoard blocked in
   `_LSContextInitWithOptions` waiting for `lsd`'s LaunchServices database
   reseed XPC reply (`_LAUNCH_SERVICES_IS_RESEEDING_ITS_DATABASE_AND_MAY_BLOCK`).
-  lsd is running; the reseed has not completed after several minutes.
+- lsd is not deadlocked: its main thread is in
+  `_LSDatabaseCreateFromPersistentStore` -> `_LSFindOrRegisterBundleNode` ->
+  `LSRegisterBundleNode` -> `CFBundleGetInfoDictionary`, reading bundle
+  Info.plists. It has 33+ unread client messages. This is a slow first-boot
+  database build on 8 CPUs and eMMC, not a crash. It has not finished after
+  several minutes.
 - Touch/audio/Wi-Fi/GPU userland are still absent.
+- Current phone state: Lineage recovery (insecure adb) on `boot_b`; `boot_a`
+  is stock; `userdata` holds the iOS root. Returning to Android needs stock
+  firmware, since userdata was overwritten.
 
 ### Boot results on the phone (2026-12-05)
 

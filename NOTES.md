@@ -81,8 +81,7 @@ proven on `ocean` yet.
 - **Home screen reached** with `sweethidtest=10` (injected Home/menu presses):
   photo `home1.jpg`, OCR reads "Photos", "App Store", "Settings", "No content
   available", time 4:06. `boot` is proven; the unlock did not use touch.
-- Touch/audio/Wi-Fi/GPU userland are still absent. The Home screen is not
-  interactive without touch.
+- Audio and Wi-Fi are still absent. The Home screen is interactive with touch.
 - Touch bring-up started in `xnu/patches/1033-ocean-novatouch-probe.patch`
   (on top of the complete vince series): `novatouch=1` reuses the QUP3 I2C
   transport, skips the vince reset GPIO and reads the NT36672A event buffer.
@@ -99,8 +98,13 @@ proven on `ocean` yet.
   `VinceGPU` registers, and its self-test passes 4/4 (one word, sixteen words,
   two command buffers, 100 submits). The GPU firmware was pulled from this
   phone's vendor and modem partitions and filled locally; it is not in git.
-  CoreAnimation is still on the CPU (`gl=0`); Mesa/topaz userland is not
-  installed.
+- **GLES userland works** with Mesa 25.0.7 freedreno + topaz: backboardd
+  creates an OpenGL ES 3.1 context (`FD506`), the EAGL hooks are installed
+  7/7, and frames render through `VinceGPU` into IOSurfaces. It is
+  readback-bound and slow: logged frames take roughly 100-600 ms (about 2-10
+  fps), with most time in the CPU copy-out. `gputest` reports `FD506` and then
+  crashes with SIGBUS; that test still needs its own fix. Known GL errors and
+  the missing "vcm" program may give white/black widgets.
 - **Touch works on the phone.** The event buffer at 0x21C00 returns
   `status 0a active 1` while a finger is down, and `sweet_hid_touch` feeds it
   to SweetHID. The user swiped the lock screen open and opened a search/keyboard
